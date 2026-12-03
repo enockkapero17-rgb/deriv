@@ -277,7 +277,8 @@ export const AccountDashboard = ({
                 <div>
                   <h1 className="text-xl font-semibold text-gray-900">Your accounts</h1>
                   <p className="mt-1 text-sm text-gray-500">
-                    Balances are loaded from your linked accounts.
+                    Balances are loaded from your linked accounts. A searched
+                    account refreshes automatically every 30 seconds.
                   </p>
                 </div>
               </div>

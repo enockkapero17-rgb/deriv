@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { LoginPanel } from "@/sections/LoginPanel";
 import { AccountDashboard } from "@/sections/AccountDashboard";
@@ -31,6 +31,7 @@ export const App = () => {
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
   const [dataError, setDataError] = useState("");
+  const lastAccountQuery = useRef<string | null>(null);
 
   useEffect(() => {
     try {
@@ -92,15 +93,20 @@ export const App = () => {
       setData(null);
       setDataLoading(false);
       setDataError("");
+      lastAccountQuery.current = null;
       return;
     }
 
     let active = true;
+    const accountQuery = `${session.user.id}:${accountLoginId}`;
+    if (lastAccountQuery.current !== accountQuery) {
+      setData(null);
+      lastAccountQuery.current = accountQuery;
+    }
     setDataLoading(true);
-    setData(null);
     setDataError("");
 
-    void fetchAccountData(session.user.id, accountLoginId || undefined)
+    void fetchAccountData(accountLoginId || undefined)
       .then((accountData) => {
         if (active) setData(accountData);
       })
@@ -117,6 +123,16 @@ export const App = () => {
       active = false;
     };
   }, [session, accountLoginId, refreshKey]);
+
+  useEffect(() => {
+    if (!session || !accountLoginId) return;
+
+    const intervalId = window.setInterval(() => {
+      setRefreshKey((key) => key + 1);
+    }, 30_000);
+
+    return () => window.clearInterval(intervalId);
+  }, [session, accountLoginId]);
 
   const handleAuthenticate = async (
     email: string,

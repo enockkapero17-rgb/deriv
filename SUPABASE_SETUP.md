@@ -31,10 +31,14 @@ has RLS policies on these tables, review and remove any permissive policies that
 would grant broader access; PostgreSQL combines permissive policies with OR.
 
 The dashboard loads all linked accounts and the latest 50 trades and 50 balance
-history records. It reads `accounts.balance_cents` in cents and the numeric
-trade/history amounts in their stored currency units. Use the Account ID field
-to filter by a login ID such as `ROT91160344`; results still require that account
-to be linked to the signed-in Supabase user by `accounts.user_id`.
+history records. The Account ID field searches `accounts.loginid` (for example,
+`ROT91160344`). Once matched, trades and balance history are fetched through the
+account's `id` foreign key. Row-level security still requires the matched
+account's `user_id` to belong to the signed-in user. The dashboard reads
+`accounts.balance_cents` in cents and numeric trade/history amounts in their
+stored currency units. While a specific account ID is searched, its data is
+refreshed every 30 seconds; the Refresh button also reloads it immediately. Keep
+`accounts.balance_cents` updated whenever the account's current balance changes.
 
 The name shown in the dashboard and static account pages comes from the signed-in
 Supabase user's `user_metadata.full_name` or `user_metadata.name`. If neither is

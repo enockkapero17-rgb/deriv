@@ -37,7 +37,6 @@ export type AccountData = {
 };
 
 export const fetchAccountData = async (
-  userId: string,
   loginid?: string,
 ): Promise<AccountData> => {
   if (!supabase) {
@@ -46,8 +45,7 @@ export const fetchAccountData = async (
 
   const accountQuery = supabase
     .from("accounts")
-    .select("id,loginid,type,balance_cents,currency,created_at")
-    .eq("user_id", userId);
+    .select("id,loginid,type,balance_cents,currency,created_at");
   const scopedAccountQuery = loginid
     ? accountQuery.eq("loginid", loginid.trim().toUpperCase())
     : accountQuery;
