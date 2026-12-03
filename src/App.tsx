@@ -9,6 +9,11 @@ import { getUserIdentity } from "@/lib/userIdentity";
 
 const selectedAccountStorageKey = "selectedTradingAccount";
 
+type InstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+};
+
 const getErrorMessage = (error: unknown, fallback: string) => {
   if (error instanceof Error) return error.message;
   if (
@@ -31,11 +36,28 @@ export const App = () => {
   const [accountLoginId, setAccountLoginId] = useState("");
   const [selectedAccountId, setSelectedAccountId] = useState("");
   const selectedAccountIdRef = useRef("");
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
+  const [installError, setInstallError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
   const [dataError, setDataError] = useState("");
   const lastAccountQuery = useRef<string | null>(null);
+
+  useEffect(() => {
+    const handleInstallPrompt = (event: Event) => {
+      event.preventDefault();
+      setInstallPrompt(event as InstallPromptEvent);
+    };
+    const handleAppInstalled = () => setInstallPrompt(null);
+
+    window.addEventListener("beforeinstallprompt", handleInstallPrompt);
+    window.addEventListener("appinstalled", handleAppInstalled);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", handleInstallPrompt);
+      window.removeEventListener("appinstalled", handleAppInstalled);
+    };
+  }, []);
 
   useEffect(() => {
     try {
@@ -184,6 +206,21 @@ export const App = () => {
     }
   };
 
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+
+    try {
+      await installPrompt.prompt();
+      await installPrompt.userChoice;
+      setInstallPrompt(null);
+      setInstallError("");
+    } catch (error) {
+      setInstallError(
+        getErrorMessage(error, "Unable to start app installation."),
+      );
+    }
+  };
+
   const handleAuthenticate = async (
     email: string,
     password: string,
@@ -249,8 +286,11 @@ export const App = () => {
             isLoading={authSubmitting}
             errorMessage={authError}
             noticeMessage={authNotice}
+            installError={installError}
+            canInstall={Boolean(installPrompt)}
             isConfigured={Boolean(supabase)}
             configurationError={supabaseConfigurationError}
+            onInstallApp={() => void handleInstallApp()}
           />
         </main>
       </div>
@@ -265,10 +305,13 @@ export const App = () => {
       data={data}
       isLoading={dataLoading}
       errorMessage={dataError || authError}
+      installError={installError}
+      canInstall={Boolean(installPrompt)}
       onSignOut={handleSignOut}
       onRefresh={() => setRefreshKey((key) => key + 1)}
       onSearchAccount={(loginid) => setAccountLoginId(loginid)}
       onSelectAccount={handleSelectAccount}
+      onInstallApp={() => void handleInstallApp()}
     />
   );
 };

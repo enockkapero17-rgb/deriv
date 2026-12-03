@@ -9,8 +9,11 @@ type LoginContentProps = {
   isLoading: boolean;
   errorMessage: string;
   noticeMessage: string;
+  installError: string;
+  canInstall: boolean;
   isConfigured: boolean;
   configurationError: string;
+  onInstallApp: () => void;
 };
 
 export const LoginContent = ({
@@ -18,8 +21,11 @@ export const LoginContent = ({
   isLoading,
   errorMessage,
   noticeMessage,
+  installError,
+  canInstall,
   isConfigured,
   configurationError,
+  onInstallApp,
 }: LoginContentProps) => {
   const [mode, setMode] = useState<AuthMode>("sign-in");
 
@@ -35,6 +41,20 @@ export const LoginContent = ({
       {!isConfigured && (
         <p role="alert" className="mb-5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
           {configurationError}
+        </p>
+      )}
+      {canInstall && (
+        <button
+          type="button"
+          onClick={onInstallApp}
+          className="mb-5 h-11 rounded-full bg-rose-500 px-5 text-sm font-semibold text-white hover:bg-rose-600"
+        >
+          Install app
+        </button>
+      )}
+      {installError && (
+        <p role="alert" className="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {installError}
         </p>
       )}
       {errorMessage && (

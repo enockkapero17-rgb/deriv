@@ -43,6 +43,14 @@ Select an account card to choose which balance appears in the static Portfolio
 and homepage wallet displays for the current browser session. The selected
 account remains selected during refreshes.
 
+## Install on a phone
+
+Deploy the site to HTTPS, then open it in your phone's browser. On supported
+Android browsers, use **Install app** in the account dashboard or the browser's
+install option. On iPhone/iPad, open the Share menu in Safari and choose
+**Add to Home Screen**. The app shell can load offline after it has been opened
+online, but Supabase sign-in and account data still require an internet connection.
+
 The name shown in the dashboard and static account pages comes from the signed-in
 Supabase user's `user_metadata.full_name` or `user_metadata.name`. If neither is
 present, the email prefix is shown as the name; the email itself comes from the

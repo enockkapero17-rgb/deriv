@@ -10,10 +10,13 @@ type AccountDashboardProps = {
   data: AccountData | null;
   isLoading: boolean;
   errorMessage: string;
+  installError: string;
+  canInstall: boolean;
   onSignOut: () => Promise<void>;
   onRefresh: () => void;
   onSearchAccount: (loginid: string) => void;
   onSelectAccount: (account: Account) => void;
+  onInstallApp: () => void;
 };
 
 const formatMoney = (value: number, currency: string) =>
@@ -168,10 +171,13 @@ export const AccountDashboard = ({
   data,
   isLoading,
   errorMessage,
+  installError,
+  canInstall,
   onSignOut,
   onRefresh,
   onSearchAccount,
   onSelectAccount,
+  onInstallApp,
 }: AccountDashboardProps) => {
   const [searchValue, setSearchValue] = useState(accountLoginId);
   const accounts = data?.accounts ?? [];
@@ -217,6 +223,15 @@ export const AccountDashboard = ({
             </a>
           </nav>
           <div className="flex items-center gap-2">
+            {canInstall && (
+              <button
+                type="button"
+                onClick={onInstallApp}
+                className="h-10 rounded-full bg-rose-500 px-4 text-sm font-semibold text-white hover:bg-rose-600"
+              >
+                Install app
+              </button>
+            )}
             <button
               type="button"
               onClick={onRefresh}
@@ -239,6 +254,11 @@ export const AccountDashboard = ({
       </header>
 
       <div className="mx-auto max-w-7xl space-y-8 px-5 py-8 sm:px-8">
+        {installError && (
+          <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
+            {installError}
+          </p>
+        )}
         <form
           onSubmit={handleAccountSearch}
           className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 sm:flex-row sm:items-end"

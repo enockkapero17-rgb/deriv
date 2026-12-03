@@ -7,8 +7,11 @@ type LoginPanelProps = {
   isLoading: boolean;
   errorMessage: string;
   noticeMessage: string;
+  installError: string;
+  canInstall: boolean;
   isConfigured: boolean;
   configurationError: string;
+  onInstallApp: () => void;
 };
 
 export const LoginPanel = (props: LoginPanelProps) => {
