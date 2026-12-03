@@ -32,7 +32,9 @@ would grant broader access; PostgreSQL combines permissive policies with OR.
 
 The dashboard loads all linked accounts and the latest 50 trades and 50 balance
 history records. It reads `accounts.balance_cents` in cents and the numeric
-trade/history amounts in their stored currency units.
+trade/history amounts in their stored currency units. Use the Account ID field
+to filter by a login ID such as `ROT91160344`; results still require that account
+to be linked to the signed-in Supabase user by `accounts.user_id`.
 
 The name shown in the dashboard and static account pages comes from the signed-in
 Supabase user's `user_metadata.full_name` or `user_metadata.name`. If neither is

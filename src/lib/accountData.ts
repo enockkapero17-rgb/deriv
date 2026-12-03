@@ -36,16 +36,25 @@ export type AccountData = {
   balanceHistory: BalanceHistory[];
 };
 
-export const fetchAccountData = async (userId: string): Promise<AccountData> => {
+export const fetchAccountData = async (
+  userId: string,
+  loginid?: string,
+): Promise<AccountData> => {
   if (!supabase) {
     throw new Error("Supabase is not configured.");
   }
 
-  const { data: accounts, error: accountError } = await supabase
+  const accountQuery = supabase
     .from("accounts")
     .select("id,loginid,type,balance_cents,currency,created_at")
-    .eq("user_id", userId)
-    .order("created_at", { ascending: false });
+    .eq("user_id", userId);
+  const scopedAccountQuery = loginid
+    ? accountQuery.eq("loginid", loginid.trim().toUpperCase())
+    : accountQuery;
+  const { data: accounts, error: accountError } = await scopedAccountQuery.order(
+    "created_at",
+    { ascending: false },
+  );
 
   if (accountError) throw accountError;
 

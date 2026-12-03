@@ -26,6 +26,7 @@ export const App = () => {
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [data, setData] = useState<AccountData | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
+  const [accountLoginId, setAccountLoginId] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
@@ -99,7 +100,7 @@ export const App = () => {
     setData(null);
     setDataError("");
 
-    void fetchAccountData(session.user.id)
+    void fetchAccountData(session.user.id, accountLoginId || undefined)
       .then((accountData) => {
         if (active) setData(accountData);
       })
@@ -115,7 +116,7 @@ export const App = () => {
     return () => {
       active = false;
     };
-  }, [session, refreshKey]);
+  }, [session, accountLoginId, refreshKey]);
 
   const handleAuthenticate = async (
     email: string,
@@ -192,11 +193,13 @@ export const App = () => {
   return (
     <AccountDashboard
       identity={getUserIdentity(session.user)}
+      accountLoginId={accountLoginId}
       data={data}
       isLoading={dataLoading}
       errorMessage={dataError || authError}
       onSignOut={handleSignOut}
       onRefresh={() => setRefreshKey((key) => key + 1)}
+      onSearchAccount={(loginid) => setAccountLoginId(loginid)}
     />
   );
 };

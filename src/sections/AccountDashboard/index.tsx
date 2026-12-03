@@ -1,14 +1,17 @@
+import { useState, type FormEvent } from "react";
 import { LogOut, RefreshCw } from "lucide-react";
 import type { Account, AccountData, BalanceHistory, Trade } from "@/lib/accountData";
 import type { UserIdentity } from "@/lib/userIdentity";
 
 type AccountDashboardProps = {
   identity: UserIdentity;
+  accountLoginId: string;
   data: AccountData | null;
   isLoading: boolean;
   errorMessage: string;
   onSignOut: () => Promise<void>;
   onRefresh: () => void;
+  onSearchAccount: (loginid: string) => void;
 };
 
 const formatMoney = (value: number, currency: string) =>
@@ -138,13 +141,27 @@ const BalanceHistoryList = ({
 
 export const AccountDashboard = ({
   identity,
+  accountLoginId,
   data,
   isLoading,
   errorMessage,
   onSignOut,
   onRefresh,
+  onSearchAccount,
 }: AccountDashboardProps) => {
+  const [searchValue, setSearchValue] = useState(accountLoginId);
   const accounts = data?.accounts ?? [];
+
+  const handleAccountSearch = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const loginid = searchValue.trim().toUpperCase();
+    if (loginid) onSearchAccount(loginid);
+  };
+
+  const handleShowAllAccounts = () => {
+    setSearchValue("");
+    onSearchAccount("");
+  };
 
   return (
     <main className="min-h-screen bg-gray-50">
@@ -198,6 +215,45 @@ export const AccountDashboard = ({
       </header>
 
       <div className="mx-auto max-w-7xl space-y-8 px-5 py-8 sm:px-8">
+        <form
+          onSubmit={handleAccountSearch}
+          className="flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-5 sm:flex-row sm:items-end"
+        >
+          <label className="flex-1 text-sm font-medium text-gray-800" htmlFor="account-loginid">
+            Account ID
+            <input
+              id="account-loginid"
+              name="loginid"
+              type="text"
+              autoCapitalize="characters"
+              autoComplete="off"
+              placeholder="e.g. ROT91160344"
+              value={searchValue}
+              onChange={(event) => setSearchValue(event.target.value)}
+              className="mt-2 h-11 w-full rounded-lg border border-gray-300 bg-white px-3 font-normal uppercase outline-none focus:border-rose-500 focus:ring-2 focus:ring-rose-100"
+            />
+          </label>
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={isLoading || !searchValue.trim()}
+              className="h-11 rounded-full bg-rose-500 px-5 text-sm font-semibold text-white hover:bg-rose-600 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Find account
+            </button>
+            {accountLoginId && (
+              <button
+                type="button"
+                onClick={handleShowAllAccounts}
+                disabled={isLoading}
+                className="h-11 rounded-full border border-gray-300 px-5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50"
+              >
+                Show all
+              </button>
+            )}
+          </div>
+        </form>
+
         {errorMessage && (
           <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm text-red-700">
             {errorMessage}
@@ -208,8 +264,9 @@ export const AccountDashboard = ({
         )}
         {!isLoading && !errorMessage && data && accounts.length === 0 && (
           <section className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm text-amber-900">
-            No trading accounts are linked to this user yet. Ask an administrator to map your
-            account to your Supabase Auth user.
+            {accountLoginId
+              ? `No linked account matching ${accountLoginId} was found. Check the ID or ask an administrator to link it to your Supabase Auth user.`
+              : "No trading accounts are linked to this user yet. Ask an administrator to map your account to your Supabase Auth user."}
           </section>
         )}
 
