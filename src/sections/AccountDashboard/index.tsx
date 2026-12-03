@@ -6,12 +6,14 @@ import type { UserIdentity } from "@/lib/userIdentity";
 type AccountDashboardProps = {
   identity: UserIdentity;
   accountLoginId: string;
+  selectedAccountId: string;
   data: AccountData | null;
   isLoading: boolean;
   errorMessage: string;
   onSignOut: () => Promise<void>;
   onRefresh: () => void;
   onSearchAccount: (loginid: string) => void;
+  onSelectAccount: (account: Account) => void;
 };
 
 const formatMoney = (value: number, currency: string) =>
@@ -23,22 +25,42 @@ const formatMoney = (value: number, currency: string) =>
 const formatDate = (value: string | null) =>
   value ? new Date(value).toLocaleString() : "—";
 
-const AccountCard = ({ account }: { account: Account }) => (
-  <article className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm">
-    <div className="flex items-start justify-between gap-4">
-      <div>
-        <p className="text-sm text-gray-500">{account.type.toUpperCase()} account</p>
-        <h2 className="mt-1 text-lg font-semibold text-gray-900">{account.loginid}</h2>
-      </div>
+const AccountCard = ({
+  account,
+  isSelected,
+  onSelect,
+}: {
+  account: Account;
+  isSelected: boolean;
+  onSelect: () => void;
+}) => (
+  <button
+    type="button"
+    aria-pressed={isSelected}
+    onClick={onSelect}
+    className={`w-full rounded-2xl border bg-white p-5 text-left shadow-sm transition ${
+      isSelected
+        ? "border-rose-400 ring-2 ring-rose-100"
+        : "border-gray-200 hover:border-gray-300"
+    }`}
+  >
+    <span className="flex items-start justify-between gap-4">
+      <span className="flex flex-col">
+        <span className="text-sm text-gray-500">{account.type.toUpperCase()} account</span>
+        <span className="mt-1 text-lg font-semibold text-gray-900">{account.loginid}</span>
+      </span>
       <span className="rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-700">
         {account.currency}
       </span>
-    </div>
-    <p className="mt-6 text-sm text-gray-500">Balance</p>
-    <p className="mt-1 text-2xl font-semibold text-gray-900">
+    </span>
+    <span className="mt-6 block text-sm text-gray-500">Balance</span>
+    <span className="mt-1 block text-2xl font-semibold text-gray-900">
       {formatMoney(account.balance_cents / 100, account.currency)}
-    </p>
-  </article>
+    </span>
+    <span className="mt-2 block text-xs font-medium text-rose-600">
+      {isSelected ? "Selected for wallet" : "Select account"}
+    </span>
+  </button>
 );
 
 const TradeTable = ({
@@ -142,12 +164,14 @@ const BalanceHistoryList = ({
 export const AccountDashboard = ({
   identity,
   accountLoginId,
+  selectedAccountId,
   data,
   isLoading,
   errorMessage,
   onSignOut,
   onRefresh,
   onSearchAccount,
+  onSelectAccount,
 }: AccountDashboardProps) => {
   const [searchValue, setSearchValue] = useState(accountLoginId);
   const accounts = data?.accounts ?? [];
@@ -284,7 +308,12 @@ export const AccountDashboard = ({
               </div>
               <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 {accounts.map((account) => (
-                  <AccountCard key={account.id} account={account} />
+                  <AccountCard
+                    key={account.id}
+                    account={account}
+                    isSelected={account.id === selectedAccountId}
+                    onSelect={() => onSelectAccount(account)}
+                  />
                 ))}
               </div>
             </section>

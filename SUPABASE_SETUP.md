@@ -39,8 +39,9 @@ account's `user_id` to belong to the signed-in user. The dashboard reads
 stored currency units. While a specific account ID is searched, its data is
 refreshed every 30 seconds; the Refresh button also reloads it immediately. Keep
 `accounts.balance_cents` updated whenever the account's current balance changes.
-The searched account and balance are shared with the static Portfolio and
-homepage wallet displays for the current browser session.
+Select an account card to choose which balance appears in the static Portfolio
+and homepage wallet displays for the current browser session. The selected
+account remains selected during refreshes.
 
 The name shown in the dashboard and static account pages comes from the signed-in
 Supabase user's `user_metadata.full_name` or `user_metadata.name`. If neither is

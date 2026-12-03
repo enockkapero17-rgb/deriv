@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { LoginPanel } from "@/sections/LoginPanel";
 import { AccountDashboard } from "@/sections/AccountDashboard";
 import { PromotionalPanel } from "@/sections/PromotionalPanel";
-import { fetchAccountData, type AccountData } from "@/lib/accountData";
+import { fetchAccountData, type Account, type AccountData } from "@/lib/accountData";
 import { supabase, supabaseConfigurationError } from "@/lib/supabase";
 import { getUserIdentity } from "@/lib/userIdentity";
 
@@ -29,6 +29,8 @@ export const App = () => {
   const [data, setData] = useState<AccountData | null>(null);
   const [dataLoading, setDataLoading] = useState(false);
   const [accountLoginId, setAccountLoginId] = useState("");
+  const [selectedAccountId, setSelectedAccountId] = useState("");
+  const selectedAccountIdRef = useRef("");
   const [refreshKey, setRefreshKey] = useState(0);
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
@@ -40,6 +42,8 @@ export const App = () => {
       if (!session) {
         sessionStorage.removeItem("userIdentity");
         sessionStorage.removeItem(selectedAccountStorageKey);
+        selectedAccountIdRef.current = "";
+        setSelectedAccountId("");
         return;
       }
 
@@ -97,6 +101,8 @@ export const App = () => {
       setDataLoading(false);
       setDataError("");
       lastAccountQuery.current = null;
+      selectedAccountIdRef.current = "";
+      setSelectedAccountId("");
       return;
     }
 
@@ -105,6 +111,8 @@ export const App = () => {
     if (lastAccountQuery.current !== accountQuery) {
       setData(null);
       lastAccountQuery.current = accountQuery;
+      selectedAccountIdRef.current = "";
+      setSelectedAccountId("");
       sessionStorage.removeItem(selectedAccountStorageKey);
     }
     setDataLoading(true);
@@ -113,9 +121,12 @@ export const App = () => {
     void fetchAccountData(accountLoginId || undefined)
       .then((accountData) => {
         if (!active) return;
-        setData(accountData);
 
-        const selectedAccount = accountLoginId ? accountData.accounts[0] : null;
+        const selectedAccount = accountLoginId
+          ? accountData.accounts[0] ?? null
+          : accountData.accounts.find(
+              (account) => account.id === selectedAccountIdRef.current,
+            ) ?? null;
         if (selectedAccount) {
           sessionStorage.setItem(
             selectedAccountStorageKey,
@@ -125,9 +136,11 @@ export const App = () => {
               currency: selectedAccount.currency,
             }),
           );
-        } else {
-          sessionStorage.removeItem(selectedAccountStorageKey);
         }
+        if (!selectedAccount) sessionStorage.removeItem(selectedAccountStorageKey);
+        selectedAccountIdRef.current = selectedAccount?.id ?? "";
+        setSelectedAccountId(selectedAccountIdRef.current);
+        setData(accountData);
       })
       .catch((error: unknown) => {
         if (active) {
@@ -144,14 +157,32 @@ export const App = () => {
   }, [session, accountLoginId, refreshKey]);
 
   useEffect(() => {
-    if (!session || !accountLoginId) return;
+    if (!session || (!accountLoginId && !selectedAccountId)) return;
 
     const intervalId = window.setInterval(() => {
       setRefreshKey((key) => key + 1);
     }, 30_000);
 
     return () => window.clearInterval(intervalId);
-  }, [session, accountLoginId]);
+  }, [session, accountLoginId, selectedAccountId]);
+
+  const handleSelectAccount = (account: Account) => {
+    try {
+      sessionStorage.setItem(
+        selectedAccountStorageKey,
+        JSON.stringify({
+          loginid: account.loginid,
+          balance_cents: account.balance_cents,
+          currency: account.currency,
+        }),
+      );
+      selectedAccountIdRef.current = account.id;
+      setSelectedAccountId(account.id);
+      setDataError("");
+    } catch (error) {
+      setDataError(getErrorMessage(error, "Unable to select this account."));
+    }
+  };
 
   const handleAuthenticate = async (
     email: string,
@@ -230,12 +261,14 @@ export const App = () => {
     <AccountDashboard
       identity={getUserIdentity(session.user)}
       accountLoginId={accountLoginId}
+      selectedAccountId={selectedAccountId}
       data={data}
       isLoading={dataLoading}
       errorMessage={dataError || authError}
       onSignOut={handleSignOut}
       onRefresh={() => setRefreshKey((key) => key + 1)}
       onSearchAccount={(loginid) => setAccountLoginId(loginid)}
+      onSelectAccount={handleSelectAccount}
     />
   );
 };
