@@ -1,0 +1,40 @@
+# Supabase data setup
+
+The app uses Supabase Auth for email/password sign-in and reads account, trade,
+and balance-history data with the signed-in user's access token. Row-level
+security keeps each user limited to their own linked accounts.
+
+## Configure
+
+1. Apply `supabase/migrations/20261203200000_secure_account_data.sql` to the
+   existing database. This adds `accounts.user_id`, enables row-level security,
+   and grants authenticated users read-only access to their own data.
+2. Enable email/password authentication in the Supabase project's Auth settings.
+3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and
+   `VITE_SUPABASE_ANON_KEY` from the project's API settings. The anon/publishable
+   key is intended for browser use; never put a service-role key in a `VITE_`
+   variable.
+4. Create or invite a Supabase Auth user. Associate each account with that
+   user's UUID in the Supabase SQL editor:
+
+   ```sql
+   update public.accounts
+   set user_id = 'AUTH_USER_UUID'
+   where loginid = 'ACCOUNT_LOGIN_ID';
+   ```
+
+5. Start the app with `npm run dev`.
+
+The migration intentionally adds no client-side write policies. Account and
+trade mutations must go through a trusted server process. If the project already
+has RLS policies on these tables, review and remove any permissive policies that
+would grant broader access; PostgreSQL combines permissive policies with OR.
+
+The dashboard loads all linked accounts and the latest 50 trades and 50 balance
+history records. It reads `accounts.balance_cents` in cents and the numeric
+trade/history amounts in their stored currency units.
+
+The name shown in the dashboard and static account pages comes from the signed-in
+Supabase user's `user_metadata.full_name` or `user_metadata.name`. If neither is
+present, the email prefix is shown as the name; the email itself comes from the
+authenticated user's email address.

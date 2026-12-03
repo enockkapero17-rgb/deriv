@@ -1,36 +1,202 @@
-import { useState } from "react";
-import { PromotionalPanel } from "@/sections/PromotionalPanel";
+import { useEffect, useState } from "react";
+import type { Session } from "@supabase/supabase-js";
 import { LoginPanel } from "@/sections/LoginPanel";
+import { AccountDashboard } from "@/sections/AccountDashboard";
+import { PromotionalPanel } from "@/sections/PromotionalPanel";
+import { fetchAccountData, type AccountData } from "@/lib/accountData";
+import { supabase } from "@/lib/supabase";
+import { getUserIdentity } from "@/lib/userIdentity";
+
+const getErrorMessage = (error: unknown, fallback: string) => {
+  if (error instanceof Error) return error.message;
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+  return fallback;
+};
 
 export const App = () => {
-  const [isLoggedIn, setIsLoggedIn] = useState(
-    () => sessionStorage.getItem("isLoggedIn") === "true",
-  );
+  const [session, setSession] = useState<Session | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [data, setData] = useState<AccountData | null>(null);
+  const [dataLoading, setDataLoading] = useState(false);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const [authError, setAuthError] = useState("");
+  const [authNotice, setAuthNotice] = useState("");
+  const [dataError, setDataError] = useState("");
 
-  const handleLogin = () => {
-    sessionStorage.setItem("isLoggedIn", "true");
-    setIsLoggedIn(true);
+  useEffect(() => {
+    try {
+      if (!session) {
+        sessionStorage.removeItem("userIdentity");
+        return;
+      }
+
+      sessionStorage.setItem(
+        "userIdentity",
+        JSON.stringify(getUserIdentity(session.user)),
+      );
+    } catch (error) {
+      setAuthError(
+        getErrorMessage(error, "Unable to share your profile with account pages."),
+      );
+    }
+  }, [session]);
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let active = true;
+    const { data: authListener } = supabase.auth.onAuthStateChange(
+      (_event, currentSession) => {
+        if (active) setSession(currentSession);
+      },
+    );
+
+    void supabase.auth
+      .getSession()
+      .then(({ data: sessionData, error }) => {
+        if (!active) return;
+        if (error) setAuthError(error.message);
+        setSession(sessionData.session);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setAuthError(
+            error instanceof Error ? error.message : "Unable to restore your session.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    return () => {
+      active = false;
+      authListener.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!session || !supabase) {
+      setData(null);
+      setDataLoading(false);
+      setDataError("");
+      return;
+    }
+
+    let active = true;
+    setDataLoading(true);
+    setData(null);
+    setDataError("");
+
+    void fetchAccountData(session.user.id)
+      .then((accountData) => {
+        if (active) setData(accountData);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setDataError(getErrorMessage(error, "Unable to load account data."));
+        }
+      })
+      .finally(() => {
+        if (active) setDataLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [session, refreshKey]);
+
+  const handleAuthenticate = async (
+    email: string,
+    password: string,
+    mode: "sign-in" | "sign-up",
+  ) => {
+    setAuthError("");
+    setAuthNotice("");
+    setAuthSubmitting(true);
+
+    try {
+      if (!supabase) {
+        setAuthError("Supabase is not configured. Add the required Vite environment variables.");
+        return;
+      }
+
+      const result =
+        mode === "sign-in"
+          ? await supabase.auth.signInWithPassword({ email, password })
+          : await supabase.auth.signUp({ email, password });
+
+      if (result.error) {
+        setAuthError(result.error.message);
+        return;
+      }
+
+      if (mode === "sign-up" && !result.data.session) {
+        setAuthNotice("Check your email to confirm your account, then log in.");
+      }
+    } catch (error) {
+      setAuthError(getErrorMessage(error, "Unable to complete authentication."));
+    } finally {
+      setAuthSubmitting(false);
+    }
   };
 
-  if (isLoggedIn) {
+  const handleSignOut = async () => {
+    setAuthError("");
+    if (!supabase) return;
+
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) setAuthError(error.message);
+    } catch (error) {
+      setAuthError(getErrorMessage(error, "Unable to sign out."));
+    }
+  };
+
+  if (authLoading) {
     return (
-      <iframe
-        title="Homepage"
-        src="/homepage/index.html"
-        className="fixed inset-0 h-screen w-screen border-0"
-      />
+      <main className="flex min-h-screen items-center justify-center bg-white text-gray-700">
+        Loading your session…
+      </main>
+    );
+  }
+
+  if (!session) {
+    return (
+      <div className="text-gray-900">
+        <main className="flex min-h-screen md:min-h-[1000px]">
+          <PromotionalPanel />
+          <LoginPanel
+            onAuthenticate={handleAuthenticate}
+            isLoading={authSubmitting}
+            errorMessage={authError}
+            noticeMessage={authNotice}
+            isConfigured={Boolean(supabase)}
+          />
+        </main>
+      </div>
     );
   }
 
   return (
-    <div className="text-gray-900 text-base not-italic normal-nums font-normal accent-auto bg-white box-border caret-transparent block tracking-[normal] leading-6 list-outside list-disc outline-[3px] overflow-x-hidden overflow-y-auto pointer-events-auto text-start indent-[0px] normal-case visible border-separate font-inter">
-      <div className="box-border caret-transparent hidden outline-[3px]"></div>
-      <div className="fixed box-border caret-transparent outline-[3px] pointer-events-none z-[99999] top-5 bottom-4 inset-x-4"></div>
-      <main className="box-border caret-transparent flex min-h-0 outline-[3px] md:min-h-[1000px]">
-        <PromotionalPanel />
-        <LoginPanel onLogin={handleLogin} />
-      </main>
-      <div className="absolute box-border caret-transparent block outline-[3px]"></div>
-    </div>
+    <AccountDashboard
+      identity={getUserIdentity(session.user)}
+      data={data}
+      isLoading={dataLoading}
+      errorMessage={dataError || authError}
+      onSignOut={handleSignOut}
+      onRefresh={() => setRefreshKey((key) => key + 1)}
+    />
   );
 };

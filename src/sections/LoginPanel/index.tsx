@@ -1,13 +1,22 @@
 import { LoginHeader } from "@/sections/LoginPanel/components/LoginHeader";
 import { LoginContent } from "@/sections/LoginPanel/components/LoginContent";
+import type { AuthMode } from "@/sections/LoginPanel/components/LoginForm";
 
-export const LoginPanel = ({ onLogin }: { onLogin: () => void }) => {
+type LoginPanelProps = {
+  onAuthenticate: (email: string, password: string, mode: AuthMode) => Promise<void>;
+  isLoading: boolean;
+  errorMessage: string;
+  noticeMessage: string;
+  isConfigured: boolean;
+};
+
+export const LoginPanel = (props: LoginPanelProps) => {
   return (
-    <div className="box-border caret-transparent flex flex-col min-h-[auto] min-w-[auto] outline-[3px] w-full md:min-h-[1000px] md:w-6/12">
-      <div className="box-border caret-transparent flex basis-auto flex-col grow-0 min-h-[auto] min-w-[auto] outline-[3px] pb-6 px-6 md:basis-[0%] md:grow md:pb-8">
-        <div className="box-border caret-transparent flex basis-auto flex-col grow-0 max-w-[400px] min-h-[auto] min-w-[auto] outline-[3px] w-full mx-auto md:basis-[0%] md:grow">
+    <div className="flex w-full flex-col md:w-1/2">
+      <div className="flex grow flex-col px-6 pb-8">
+        <div className="mx-auto flex w-full max-w-[400px] grow flex-col">
           <LoginHeader />
-          <LoginContent onLogin={onLogin} />
+          <LoginContent {...props} />
         </div>
       </div>
     </div>
