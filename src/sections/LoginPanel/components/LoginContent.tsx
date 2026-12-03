@@ -10,6 +10,7 @@ type LoginContentProps = {
   errorMessage: string;
   noticeMessage: string;
   isConfigured: boolean;
+  configurationError: string;
 };
 
 export const LoginContent = ({
@@ -18,6 +19,7 @@ export const LoginContent = ({
   errorMessage,
   noticeMessage,
   isConfigured,
+  configurationError,
 }: LoginContentProps) => {
   const [mode, setMode] = useState<AuthMode>("sign-in");
 
@@ -32,8 +34,7 @@ export const LoginContent = ({
 
       {!isConfigured && (
         <p role="alert" className="mb-5 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
-          Supabase is not configured. Set <code>VITE_SUPABASE_URL</code> and{" "}
-          <code>VITE_SUPABASE_ANON_KEY</code> to enable account access.
+          {configurationError}
         </p>
       )}
       {errorMessage && (

@@ -4,7 +4,7 @@ import { LoginPanel } from "@/sections/LoginPanel";
 import { AccountDashboard } from "@/sections/AccountDashboard";
 import { PromotionalPanel } from "@/sections/PromotionalPanel";
 import { fetchAccountData, type AccountData } from "@/lib/accountData";
-import { supabase } from "@/lib/supabase";
+import { supabase, supabaseConfigurationError } from "@/lib/supabase";
 import { getUserIdentity } from "@/lib/userIdentity";
 
 const getErrorMessage = (error: unknown, fallback: string) => {
@@ -129,7 +129,7 @@ export const App = () => {
 
     try {
       if (!supabase) {
-        setAuthError("Supabase is not configured. Add the required Vite environment variables.");
+        setAuthError(supabaseConfigurationError);
         return;
       }
 
@@ -184,6 +184,7 @@ export const App = () => {
             errorMessage={authError}
             noticeMessage={authNotice}
             isConfigured={Boolean(supabase)}
+            configurationError={supabaseConfigurationError}
           />
         </main>
       </div>

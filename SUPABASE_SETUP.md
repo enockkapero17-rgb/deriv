@@ -11,9 +11,9 @@ security keeps each user limited to their own linked accounts.
    and grants authenticated users read-only access to their own data.
 2. Enable email/password authentication in the Supabase project's Auth settings.
 3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and
-   `VITE_SUPABASE_ANON_KEY` from the project's API settings. The anon/publishable
-   key is intended for browser use; never put a service-role key in a `VITE_`
-   variable.
+   `VITE_SUPABASE_PUBLISHABLE_KEY` from the project's API settings. A legacy
+   anon JWT is also accepted. Secret and service-role keys are rejected by the
+   Vite config and must never be placed in a `VITE_` variable.
 4. Create or invite a Supabase Auth user. Associate each account with that
    user's UUID in the Supabase SQL editor:
 

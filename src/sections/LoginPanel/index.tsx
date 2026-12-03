@@ -8,6 +8,7 @@ type LoginPanelProps = {
   errorMessage: string;
   noticeMessage: string;
   isConfigured: boolean;
+  configurationError: string;
 };
 
 export const LoginPanel = (props: LoginPanelProps) => {
