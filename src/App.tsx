@@ -7,6 +7,8 @@ import { fetchAccountData, type AccountData } from "@/lib/accountData";
 import { supabase, supabaseConfigurationError } from "@/lib/supabase";
 import { getUserIdentity } from "@/lib/userIdentity";
 
+const selectedAccountStorageKey = "selectedTradingAccount";
+
 const getErrorMessage = (error: unknown, fallback: string) => {
   if (error instanceof Error) return error.message;
   if (
@@ -37,6 +39,7 @@ export const App = () => {
     try {
       if (!session) {
         sessionStorage.removeItem("userIdentity");
+        sessionStorage.removeItem(selectedAccountStorageKey);
         return;
       }
 
@@ -102,13 +105,29 @@ export const App = () => {
     if (lastAccountQuery.current !== accountQuery) {
       setData(null);
       lastAccountQuery.current = accountQuery;
+      sessionStorage.removeItem(selectedAccountStorageKey);
     }
     setDataLoading(true);
     setDataError("");
 
     void fetchAccountData(accountLoginId || undefined)
       .then((accountData) => {
-        if (active) setData(accountData);
+        if (!active) return;
+        setData(accountData);
+
+        const selectedAccount = accountLoginId ? accountData.accounts[0] : null;
+        if (selectedAccount) {
+          sessionStorage.setItem(
+            selectedAccountStorageKey,
+            JSON.stringify({
+              loginid: selectedAccount.loginid,
+              balance_cents: selectedAccount.balance_cents,
+              currency: selectedAccount.currency,
+            }),
+          );
+        } else {
+          sessionStorage.removeItem(selectedAccountStorageKey);
+        }
       })
       .catch((error: unknown) => {
         if (active) {
