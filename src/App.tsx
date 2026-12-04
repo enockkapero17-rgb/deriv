@@ -186,7 +186,7 @@ export const App = () => {
     }, 30_000);
 
     return () => window.clearInterval(intervalId);
-  }, [session, accountLoginId, selectedAccountId]);
+  }, [session, accountLoginId, selectedAccountId, data?.accounts.length]);
 
   const handleSelectAccount = (account: Account) => {
     try {
