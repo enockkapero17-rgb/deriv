@@ -176,7 +176,7 @@ export const App = () => {
     return () => {
       active = false;
     };
-  }, [session, accountLoginId, refreshKey]);
+  }, [session, accountLoginId, selectedAccountId, refreshKey]);
 
   useEffect(() => {
     if (!session || (!accountLoginId && !selectedAccountId)) return;
