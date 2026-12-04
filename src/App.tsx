@@ -61,6 +61,24 @@ export const App = () => {
 
   useEffect(() => {
     try {
+      const channel = new BroadcastChannel("deriv-account-refresh");
+      const handleRefreshRequest = (event: MessageEvent) => {
+        if (event.data.type === "REFRESH_REQUESTED") {
+          setRefreshKey((key) => key + 1);
+        }
+      };
+      channel.addEventListener("message", handleRefreshRequest);
+      return () => {
+        channel.removeEventListener("message", handleRefreshRequest);
+        channel.close();
+      };
+    } catch (error) {
+      console.error("BroadcastChannel not supported or error:", error);
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
       if (!session) {
         sessionStorage.removeItem("userIdentity");
         sessionStorage.removeItem(selectedAccountStorageKey);
@@ -170,7 +188,16 @@ export const App = () => {
         }
       })
       .finally(() => {
-        if (active) setDataLoading(false);
+        if (active) {
+          setDataLoading(false);
+          const redirectUrl = sessionStorage.getItem("redirectAfterRefresh");
+          if (redirectUrl) {
+            sessionStorage.removeItem("redirectAfterRefresh");
+            setTimeout(() => {
+              window.location.assign(redirectUrl);
+            }, 500);
+          }
+        }
       });
 
     return () => {

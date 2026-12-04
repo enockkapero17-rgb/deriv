@@ -140,8 +140,53 @@
 
   const refreshButton = document.querySelector("[data-testid='dashboard-btn-refresh-balance']");
   if (refreshButton) {
-    refreshButton.addEventListener("click", () => {
-      updateBalanceDisplay();
+    refreshButton.addEventListener("click", async () => {
+      refreshButton.disabled = true;
+      refreshButton.style.opacity = "0.5";
+      
+      // Show loading state
+      const updateTimeElement = document.querySelector("[data-testid='dashboard-text-balance-updated']");
+      if (updateTimeElement) {
+        updateTimeElement.textContent = "Refreshing...";
+      }
+
+      try {
+        // Try to trigger refresh via BroadcastChannel if account portal is open
+        const channel = new BroadcastChannel("deriv-account-refresh");
+        channel.postMessage({ type: "REFRESH_REQUESTED" });
+        
+        // Wait a bit for the account portal to update sessionStorage
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        
+        // Read the updated balance from sessionStorage
+        const storedAccount = JSON.parse(
+          sessionStorage.getItem(selectedAccountStorageKey) || "null",
+        );
+        if (
+          storedAccount &&
+          typeof storedAccount.loginid === "string" &&
+          Number.isInteger(storedAccount.balance_cents) &&
+          typeof storedAccount.currency === "string"
+        ) {
+          selectedAccount = storedAccount;
+          updateBalanceDisplay();
+        } else {
+          // If BroadcastChannel didn't work, navigate to account portal to trigger refresh
+          // Store current URL to return after refresh
+          sessionStorage.setItem("redirectAfterRefresh", window.location.href);
+          window.location.assign("/");
+        }
+        
+        channel.close();
+      } catch (error) {
+        console.error("Refresh error:", error);
+        // Fallback: navigate to account portal
+        sessionStorage.setItem("redirectAfterRefresh", window.location.href);
+        window.location.assign("/");
+      } finally {
+        refreshButton.disabled = false;
+        refreshButton.style.opacity = "1";
+      }
     });
   }
 
