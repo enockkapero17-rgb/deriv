@@ -26,7 +26,9 @@
     selectedAccount = null;
   }
 
-  if (selectedAccount) {
+  const updateBalanceDisplay = () => {
+    if (!selectedAccount) return;
+
     const balance = `${new Intl.NumberFormat(undefined, {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
@@ -61,6 +63,32 @@
       "[data-testid='dashboard-text-balance-ROT91600073']",
     );
     if (homeOptionsBalance) homeOptionsBalance.textContent = balance;
+
+    const updateTimeElement = document.querySelector(
+      "[data-testid='dashboard-text-balance-updated']",
+    );
+    if (updateTimeElement) {
+      updateTimeElement.textContent = "Updated just now";
+    }
+  };
+
+  updateBalanceDisplay();
+
+  if (selectedAccount) {
+    setInterval(() => {
+      const storedAccount = JSON.parse(
+        sessionStorage.getItem(selectedAccountStorageKey) || "null",
+      );
+      if (
+        storedAccount &&
+        typeof storedAccount.loginid === "string" &&
+        Number.isInteger(storedAccount.balance_cents) &&
+        typeof storedAccount.currency === "string"
+      ) {
+        selectedAccount = storedAccount;
+        updateBalanceDisplay();
+      }
+    }, 30000);
   }
 
   if (
@@ -109,6 +137,13 @@
         button.closest("[data-testid*='banner']")?.remove();
       });
     });
+
+  const refreshButton = document.querySelector("[data-testid='dashboard-btn-refresh-balance']");
+  if (refreshButton) {
+    refreshButton.addEventListener("click", () => {
+      updateBalanceDisplay();
+    });
+  }
 
   document
     .querySelectorAll(
